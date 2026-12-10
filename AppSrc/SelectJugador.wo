@@ -98,6 +98,7 @@ Object oSelectJugador is a cWebView
         End_Object 
 
         Procedure OnRowClick String sRowId
+<<<<<<< HEAD
             tWebNavigateData NavigateData
             Get GetNavigateData to NavigateData
 
@@ -118,6 +119,9 @@ Object oSelectJugador is a cWebView
                     Send NavigatePath
 
             Case End
+=======
+            Send NavigatePath
+>>>>>>> origin/main
         End_Procedure
 
         Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
@@ -161,24 +165,23 @@ Object oSelectJugador is a cWebView
 
         Case Begin
             Case (NavigateData.eNavigateType = nfFromParent)
-                // If from parent, this is a constrained drill down
                 Case Break
 
             Case (NavigateData.eNavigateType = nfFromChild)
-                // If from child, this is a probably a parent lookup from a Zoom
                 Case Break
 
             Case (NavigateData.eNavigateType = nfFromMain)
-                // If from main, this is a probably a main-file lookup from a Zoom
                 WebSet pbRender of oDetailButton to False
                 Case Break
 
-            Case Else // must be nfUndefined
-                // This may be the start of a drilldown query or this may be used for some kind of custom query.
+            Case Else
 
         Case End
 
     End_Procedure
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/main
 End_Object
