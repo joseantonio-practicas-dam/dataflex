@@ -81,7 +81,30 @@ Object oSelectEquipo is a cWebView
         End_Object 
 
         Procedure OnRowClick String sRowId
+<<<<<<< HEAD
+            tWebNavigateData NavigateData
+            Get GetNavigateData to NavigateData
+
+            Case Begin
+                Case (NavigateData.eNavigateType = nfFromParent)
+                    Send NavigatePath
+                    Case Break
+
+                Case (NavigateData.eNavigateType = nfFromChild)
+                    Send NavigateClose Self
+                    Case Break
+
+                Case (NavigateData.eNavigateType = nfFromMain)
+                    Send NavigateClose Self
+                    Case Break
+
+                Case Else // must be nfUndefined
+                    Send NavigatePath
+
+            Case End
+=======
             Send NavigatePath
+>>>>>>> origin/main
         End_Procedure
 
         Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
@@ -140,4 +163,8 @@ Object oSelectEquipo is a cWebView
 
     End_Procedure
 
+<<<<<<< HEAD
+
+=======
+>>>>>>> origin/main
 End_Object

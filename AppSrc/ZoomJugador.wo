@@ -7,7 +7,11 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
+<<<<<<< HEAD
+Use cWebCombo.pkg
+=======
 Use cWebButton.pkg
+>>>>>>> origin/main
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -65,7 +69,7 @@ Object oZoomJugador is a cWebView
             Set psLabel to "Apellido"
         End_Object 
 
-        Object ojugadorNacionalidad is a cWebForm
+        Object ojugadorNacionalidad is a cWebCombo
             Entry_Item jugador.Nacionalidad
             Set piColumnSpan to 8
             Set piColumnIndex to 0

@@ -34,6 +34,8 @@ Object oSelectPosicion is a cWebView
         Set pbShowHeader to False
         Set piSortColumn to 0
 
+        WebRegisterPath ntNavigateForward oZoomPosicion
+
         Object oposicionID is a cWebColumn
             Entry_Item posicion.ID
             Set psCaption to "posicion.ID"
@@ -55,6 +57,11 @@ Object oSelectPosicion is a cWebView
             Set psBtnCssClass to "WebButtonIcon WebIcon_Info"
             Set peAlign to alignRight
 
+<<<<<<< HEAD
+            WebRegisterPath ntNavigateForward oZoomPosicion
+
+=======
+>>>>>>> origin/main
             Procedure OnClick
                 Send NavigatePath
             End_Procedure
@@ -66,7 +73,30 @@ Object oSelectPosicion is a cWebView
         End_Object 
 
         Procedure OnRowClick String sRowId
+<<<<<<< HEAD
+            tWebNavigateData NavigateData
+            Get GetNavigateData to NavigateData
+
+            Case Begin
+                Case (NavigateData.eNavigateType = nfFromParent)
+                    Send NavigatePath
+                    Case Break
+
+                Case (NavigateData.eNavigateType = nfFromChild)
+                    Send NavigateClose Self
+                    Case Break
+
+                Case (NavigateData.eNavigateType = nfFromMain)
+                    Send NavigateClose Self
+                    Case Break
+
+                Case Else // must be nfUndefined
+                    Send NavigatePath
+
+            Case End
+=======
             Send NavigateClose Self
+>>>>>>> origin/main
         End_Procedure
 
         Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
@@ -91,6 +121,11 @@ Object oSelectPosicion is a cWebView
             Set psCSSClass to "WebClearMenuItem"
             Set psCaption to "New"
 
+<<<<<<< HEAD
+            WebRegisterPath ntNavigateForward oZoomPosicion
+
+=======
+>>>>>>> origin/main
             Procedure OnClick
                 Send NavigatePath
             End_Procedure
@@ -123,4 +158,8 @@ Object oSelectPosicion is a cWebView
 
     End_Procedure
 
+<<<<<<< HEAD
+
+=======
+>>>>>>> origin/main
 End_Object
