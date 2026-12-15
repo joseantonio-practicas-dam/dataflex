@@ -7,15 +7,16 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
-<<<<<<< HEAD
 Use cWebCombo.pkg
-=======
 Use cWebButton.pkg
->>>>>>> origin/main
+Use cWebList.pkg
+Use cWebColumn.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
 
 Object oZoomJugador is a cWebView
     Set piColumnCount to 12
@@ -36,6 +37,16 @@ Object oZoomJugador is a cWebView
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server to oequipo_DD
     End_Object 
+
+    // Posiciones del jugador (tabla jugadorposicion), hija de jugador y de posicion
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+        Set Constrain_file to jugador.File_Number
+    End_Object
 
     Set Main_DD to ojugador_DD
     Set Server  to ojugador_DD
@@ -90,16 +101,30 @@ Object oZoomJugador is a cWebView
             End_Procedure
         End_Object 
 
-        Object oSelectPosicionBtn is a cWebButton
-            Set psCaption to "Seleccionar Posición"
+        Object oEditarPosicionesBtn is a cWebButton
+            Set psCaption to "Editar Posiciones"
             Set piColumnSpan to 4
             Set piColumnIndex to 0
 
-            WebRegisterPath ntNavigateForward oSelectPosicion
+            WebRegisterPath ntNavigateForward oSelectJugadorPosicion
 
             Procedure OnClick
                 Send NavigatePath
             End_Procedure
+        End_Object
+
+        Object oPosicionesList is a cWebList
+            Set Server to ojugadorposicion_DD
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set piHeight to 200
+            Set psPlaceHolder to "Este jugador todavía no tiene posiciones"
+
+            Object oposicionNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posiciones"
+                Set piWidth to 500
+            End_Object
         End_Object
     End_Object 
 
@@ -161,6 +186,9 @@ Object oZoomJugador is a cWebView
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
+
+        // Solo se pueden editar posiciones de un jugador que ya existe
+        WebSet pbEnabled of oEditarPosicionesBtn to bHasRecord
 
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True

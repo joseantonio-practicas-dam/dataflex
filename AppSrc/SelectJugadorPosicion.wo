@@ -1,0 +1,198 @@
+﻿// C:\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugadorPosicion.wo
+// SelectJugadorPosicion
+//
+
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cWebButton.pkg
+
+Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
+
+Object oSelectJugadorPosicion is a cWebView
+    Set piColumnCount to 12
+    Set psCaption to "Posiciones del jugador"
+    Set peWebViewStyle to wvsDrilldown
+    Set peViewType to vtSelect
+    Set pbShowCaption to False
+    Set piMaxWidth to 1024
+
+    Object ojugador_DD is a cjugadorDataDictionary
+    End_Object
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+    End_Object
+
+    Set Main_DD to ojugadorposicion_DD
+    Set Server  to ojugadorposicion_DD
+
+    Object oTodasPosiciones_DD is a cposicionDataDictionary
+    End_Object
+
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+        WebSetResponsive piColumnCount rmMobile to 4
+
+        Object oTodasGrp is a cWebGroup
+            Set psCaption to "Todas las posiciones"
+            Set piColumnSpan to 6
+            Set piColumnCount to 12
+
+            Object oTodasList is a cWebList
+                Set Server to oTodasPosiciones_DD
+                Set piColumnSpan to 0
+                Set piHeight to 250
+                Set pbShowHeader to False
+                Set piSortColumn to 0
+                Set psPlaceHolder to "No hay posiciones"
+
+                Object oTodasPosicionID is a cWebColumn
+                    Entry_Item posicion.ID
+                    Set psCaption to "ID"
+                    Set piWidth to 100
+                End_Object
+
+                Object oTodasPosicionNombre is a cWebColumn
+                    Entry_Item posicion.Nombre
+                    Set psCaption to "Posición"
+                    Set piWidth to 500
+                End_Object
+            End_Object
+
+            Object oAddBtn is a cWebButton
+                Set psCaption to "Añadir posición"
+                Set piColumnSpan to 0
+
+                Procedure OnClick
+                    Send AddPosicion
+                End_Procedure
+            End_Object
+        End_Object
+
+        Object oJugadorGrp is a cWebGroup
+            Set psCaption to "Posiciones del jugador"
+            Set piColumnSpan to 6
+            Set piColumnCount to 12
+
+            Object oJugadorList is a cWebList
+                Set piColumnSpan to 0
+                Set piHeight to 250
+                Set pbShowHeader to False
+                Set piSortColumn to 0
+                Set psPlaceHolder to "Este jugador todavía no tiene posiciones"
+
+                Object ojugadorposicionID is a cWebColumn
+                    Entry_Item jugadorposicion.ID
+                    Set psCaption to "ID"
+                    Set piWidth to 100
+                End_Object
+
+                Object oJugadorPosicionNombre is a cWebColumn
+                    Entry_Item posicion.Nombre
+                    Set psCaption to "Posición"
+                    Set piWidth to 500
+                End_Object
+            End_Object
+
+            Object oRemoveBtn is a cWebButton
+                Set psCaption to "Borrar posición"
+                Set piColumnSpan to 0
+
+                Procedure OnClick
+                    Send DeletePosicion
+                End_Procedure
+            End_Object
+        End_Object
+    End_Object
+
+
+    // Anade al jugador la posicion seleccionada en "Todas las posiciones"
+    Procedure AddPosicion
+        Handle hoJugadorDD hoPosicionDD hoJPDD hoTodasDD
+        Boolean bHayJugador bHayPosicion bYaExiste bEncontrada
+        Integer iJugadorID iPosicionID
+        RowID riPosicion
+
+        Move ojugador_DD to hoJugadorDD
+        Move oposicion_DD to hoPosicionDD
+        Move ojugadorposicion_DD to hoJPDD
+        Move oTodasPosiciones_DD to hoTodasDD
+
+        Get HasRecord of hoJugadorDD to bHayJugador
+        If (not(bHayJugador)) Begin
+            Send ShowInfoBox "No se ha podido determinar el jugador. Vuelve a la ficha del jugador y pulsa de nuevo 'Editar Posiciones'."
+            Procedure_Return
+        End
+
+        Get HasRecord of hoTodasDD to bHayPosicion
+        If (not(bHayPosicion)) Begin
+            Send ShowInfoBox "Selecciona primero una posición en la lista 'Todas las posiciones'."
+            Procedure_Return
+        End
+
+        Get Field_Current_Value of hoJugadorDD Field jugador.ID to iJugadorID
+        Get Field_Current_Value of hoTodasDD Field posicion.ID to iPosicionID
+        Get CurrentRowId of hoTodasDD to riPosicion
+
+        // La pareja (jugador, posicion) es unica: evitamos el error de la base de datos
+        Clear jugadorposicion
+        Move iJugadorID to jugadorposicion.JugadorID
+        Move iPosicionID to jugadorposicion.PosicionID
+        Find eq jugadorposicion by Index.2
+        Move (Found) to bYaExiste
+        Send Refind_Records of hoJPDD
+        If bYaExiste Begin
+            Send ShowInfoBox "El jugador ya tiene asignada esa posición."
+            Procedure_Return
+        End
+
+        // Nuevo registro jugadorposicion: primero los padres, despues los campos
+        Send Clear of hoJPDD
+        Get FindByRowIdEx of hoPosicionDD posicion.File_Number riPosicion to bEncontrada
+        If (not(bEncontrada)) Begin
+            Send ShowInfoBox "No se ha podido leer la posición seleccionada."
+            Procedure_Return
+        End
+        Set Field_Changed_Value of hoJPDD Field jugadorposicion.JugadorID to iJugadorID
+        Set Field_Changed_Value of hoJPDD Field jugadorposicion.PosicionID to iPosicionID
+
+        Move False to Err
+        Send Request_Save of hoJPDD
+        If (not(Err)) Begin
+            Send Clear of hoJPDD
+        End
+        Send GridRefresh of oJugadorList
+    End_Procedure
+
+    // Borra de la lista del jugador la posicion seleccionada
+    Procedure DeletePosicion
+        Handle hoJPDD
+        Boolean bHayRegistro
+
+        Move ojugadorposicion_DD to hoJPDD
+        Get HasRecord of hoJPDD to bHayRegistro
+        If (not(bHayRegistro)) Begin
+            Send ShowInfoBox "Selecciona primero una posición en la lista 'Posiciones del jugador'."
+            Procedure_Return
+        End
+
+        // Pide confirmacion y borra el registro actual de jugadorposicion
+        Send Request_Delete
+    End_Procedure
+
+    // Tras borrar, refrescamos la lista del jugador
+    Procedure OnViewDeleted Handle hoDDO
+        Send GridRefresh of oJugadorList
+    End_Procedure
+
+End_Object
