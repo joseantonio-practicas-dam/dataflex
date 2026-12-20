@@ -8,6 +8,10 @@ Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebColumnButton.pkg
 Use cWebColumn.pkg
+Use cWebGroup.pkg
+Use cWebCombo.pkg
+Use cWebParentCombo.pkg
+Use cWebButton.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -30,11 +34,130 @@ Object oSelectJugador is a cWebView
 
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server to oequipo_DD
+
+        // Valores de los filtros (los rellena AplicarFiltros). Vacio / 0 = sin filtro
+        Property String  psFiltroNacionalidad ""
+        Property Integer piFiltroEquipoID 0
+        Property Integer piFiltroLigaID 0
+
+        Procedure OnConstrain
+            String sNacionalidad
+            Integer iEquipoID iLigaID
+
+            Get psFiltroNacionalidad to sNacionalidad
+            Get piFiltroEquipoID to iEquipoID
+            Get piFiltroLigaID to iLigaID
+
+            If (sNacionalidad <> "") Begin
+                Constrain jugador.Nacionalidad eq sNacionalidad
+            End
+            If (iEquipoID <> 0) Begin
+                Constrain jugador.EquipoID eq iEquipoID
+            End
+            If (iLigaID <> 0) Begin
+                Constrain equipo.LigaID eq iLigaID
+            End
+        End_Procedure
     End_Object 
+
+    // DDOs independientes, solo para alimentar los combos de filtro
+    Object oFiltroLiga_DD is a cligaDataDictionary
+    End_Object
+
+    Object oFiltroEquipo_DD is a cequipoDataDictionary
+    End_Object
+
+    Object oFiltroJugador_DD is a cjugadorDataDictionary
+    End_Object
 
     Set Main_DD to ojugador_DD
     Set Server  to ojugador_DD
 
+
+    Object oFiltrosGrp is a cWebGroup
+        Set psCaption to "Filtros"
+        Set piColumnSpan to 0
+        Set piColumnCount to 12
+
+        Object oFiltroNacCombo is a cWebCombo
+            Set piColumnSpan to 3
+            Set peLabelPosition to lpTop
+            Set psLabel to "Nacionalidad"
+            Set pbServerOnChange to True
+
+            Procedure OnFill
+                Handle hoDD
+                Integer iFile iIndex i
+                String sNac
+                String[] aNacs
+
+                Send AddComboItem "" "(Todas)"
+
+                // Recorremos los jugadores y juntamos las nacionalidades distintas
+                Move oFiltroJugador_DD to hoDD
+                Move jugador.File_Number to iFile
+                Get_Attribute DF_FILE_PRIMARY_INDEX of iFile to iIndex
+                Send Request_Read of hoDD FIRST_RECORD iFile iIndex
+                While (Found)
+                    Move (Trim(jugador.Nacionalidad)) to sNac
+                    If (sNac <> "") Begin
+                        If (SearchArray(sNac, aNacs) = -1) Begin
+                            Move sNac to aNacs[SizeOfArray(aNacs)]
+                        End
+                    End
+                    Send Locate_Next of hoDD
+                Loop
+
+                Move (SortArray(aNacs)) to aNacs
+                For i from 0 to (SizeOfArray(aNacs) - 1)
+                    Send AddComboItem aNacs[i] aNacs[i]
+                Loop
+            End_Procedure
+
+            Procedure OnChange String sNewValue String sOldValue
+                Send AplicarFiltros
+            End_Procedure
+        End_Object
+
+        Object oFiltroEquipoCombo is a cWebParentCombo
+            Set Server to oFiltroEquipo_DD
+            Entry_Item equipo.Nombre
+            Set piColumnSpan to 3
+            Set peLabelPosition to lpTop
+            Set psLabel to "Equipo"
+            Set psEmptyItemDescription to "(Todos)"
+            Set pbServerOnChange to True
+
+            Procedure OnChange String sNewValue String sOldValue
+                Forward Send OnChange sNewValue sOldValue
+                Send AplicarFiltros
+            End_Procedure
+        End_Object
+
+        Object oFiltroLigaCombo is a cWebParentCombo
+            Set Server to oFiltroLiga_DD
+            Entry_Item liga.Nombre
+            Set piColumnSpan to 3
+            Set peLabelPosition to lpTop
+            Set psLabel to "Liga"
+            Set psEmptyItemDescription to "(Todas)"
+            Set pbServerOnChange to True
+
+            Procedure OnChange String sNewValue String sOldValue
+                Forward Send OnChange sNewValue sOldValue
+                Send AplicarFiltros
+            End_Procedure
+        End_Object
+
+        Object oLimpiarFiltrosBtn is a cWebButton
+            Set psCaption to "Limpiar filtros"
+            Set piColumnSpan to 3
+
+            Procedure OnClick
+                Send LimpiarFiltros
+            End_Procedure
+        End_Object
+    End_Object
 
     Object oList is a cWebList
         Set piColumnSpan to 0
@@ -98,7 +221,6 @@ Object oSelectJugador is a cWebView
         End_Object 
 
         Procedure OnRowClick String sRowId
-<<<<<<< HEAD
             tWebNavigateData NavigateData
             Get GetNavigateData to NavigateData
 
@@ -119,9 +241,6 @@ Object oSelectJugador is a cWebView
                     Send NavigatePath
 
             Case End
-=======
-            Send NavigatePath
->>>>>>> origin/main
         End_Procedure
 
         Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
@@ -180,8 +299,43 @@ Object oSelectJugador is a cWebView
 
     End_Procedure
 
-<<<<<<< HEAD
+    // Lee los combos, lo guarda en el DDO de la lista y recarga la lista
+    Procedure AplicarFiltros
+        Handle hoListDD
+        Boolean bHayLiga bHayEquipo
+        Integer iLigaID iEquipoID
+        String sNacionalidad
 
-=======
->>>>>>> origin/main
+        Move ojugador_DD to hoListDD
+        Move 0 to iLigaID
+        Move 0 to iEquipoID
+
+        WebGet psValue of oFiltroNacCombo to sNacionalidad
+
+        Get HasRecord of oFiltroLiga_DD to bHayLiga
+        If bHayLiga Begin
+            Get Field_Current_Value of oFiltroLiga_DD Field liga.ID to iLigaID
+        End
+
+        Get HasRecord of oFiltroEquipo_DD to bHayEquipo
+        If bHayEquipo Begin
+            Get Field_Current_Value of oFiltroEquipo_DD Field equipo.ID to iEquipoID
+        End
+
+        Set psFiltroNacionalidad of hoListDD to sNacionalidad
+        Set piFiltroEquipoID of hoListDD to iEquipoID
+        Set piFiltroLigaID of hoListDD to iLigaID
+
+        Send Clear of hoListDD
+        Send Rebuild_Constraints of hoListDD
+        Send GridRefresh of oList
+    End_Procedure
+
+    Procedure LimpiarFiltros
+        WebSet psValue of oFiltroNacCombo to ""
+        Send Clear of oFiltroLiga_DD
+        Send Clear of oFiltroEquipo_DD
+        Send AplicarFiltros
+    End_Procedure
+
 End_Object

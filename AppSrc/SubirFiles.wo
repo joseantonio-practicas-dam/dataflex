@@ -1,0 +1,195 @@
+﻿// C:\DataFlex Projects\FutbolWebApp\AppSrc\SubirFiles.wo
+// SubirFiles
+//
+
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebHtmlBox.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    Set piColumnCount to 12
+    Set psCaption to "Subir PDFs"
+    Set peWebViewStyle to wvsDrilldown
+    Set peViewType to vtUndefined
+    Set pbShowCaption to False
+    Set piMaxWidth to 1024
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+
+        // Carpeta blanco: boton arriba, zona de arrastre debajo
+        Object oBlancoGrp is a cWebGroup
+            Set pbShowCaption to False
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+            Set piColumnCount to 12
+
+            Object oBlancoTitulo is a cWebHtmlBox
+                Set piColumnSpan to 0
+                Set piHeight to 35
+                Set psHtml to '<div style="text-align:center;font-weight:bold;font-size:1.2em;">Carpeta blanco</div>'
+            End_Object
+            
+            Object oSubirBlancoBtn is a cWebFileUploadButton
+                Set psCaption to "Subir PDF a 'blanco'"
+                Set piColumnSpan to 0
+                Set peAlign to alignCenter
+                Set pbMultiFile to True
+                Set psAccept to ".pdf,application/pdf"
+
+                Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+                    String sRuta
+                    Get RutaDestino "blanco" sFileName sMime to sRuta
+                    Function_Return sRuta
+                End_Function
+
+                Procedure OnFileFinished String sFileName String sLocalPath
+                    Send ValidarSubida sFileName sLocalPath
+                End_Procedure
+            End_Object
+
+            Object oBlancoInfo is a cWebHtmlBox
+                Set piColumnSpan to 0
+                Set piHeight to 150
+                Set psHtml to '<div style="text-align:center;padding:50px 10px;">Arrastra aquí los PDF para la carpeta <b>blanco</b></div>'
+            End_Object
+        End_Object
+
+        // Carpeta negro: boton arriba, zona de arrastre debajo
+        Object oNegroGrp is a cWebGroup
+            Set pbShowCaption to False
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
+            Set piColumnCount to 12
+
+            Object oNegroTitulo is a cWebHtmlBox
+                Set piColumnSpan to 0
+                Set piHeight to 35
+                Set psHtml to '<div style="text-align:center;font-weight:bold;font-size:1.2em;">Carpeta negro</div>'
+            End_Object
+
+            Object oSubirNegroBtn is a cWebFileUploadButton
+                Set psCaption to "Subir PDF a 'negro'"
+                Set piColumnSpan to 0
+                Set peAlign to alignCenter
+                Set pbMultiFile to True
+                Set psAccept to ".pdf,application/pdf"
+
+                Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+                    String sRuta
+                    Get RutaDestino "negro" sFileName sMime to sRuta
+                    Function_Return sRuta
+                End_Function
+
+                Procedure OnFileFinished String sFileName String sLocalPath
+                    Send ValidarSubida sFileName sLocalPath
+                End_Procedure
+            End_Object
+
+            Object oNegroInfo is a cWebHtmlBox
+                Set piColumnSpan to 0
+                Set piHeight to 150
+                Set psHtml to '<div style="text-align:center;padding:50px 10px;">Arrastra aquí los PDF para la carpeta <b>negro</b></div>'
+            End_Object
+        End_Object
+    End_Object
+
+    // Gestiona los archivos soltados sobre los dos grupos
+    Object oFileDrop is a cWebDragDropFileHelper
+        Send RegisterDropTarget oBlancoGrp C_WebDropOnControl
+        Send RegisterDropTarget oNegroGrp C_WebDropOnControl
+
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sRuta
+
+            If (hoDropTarget = oBlancoGrp) Begin
+                Get RutaDestino "blanco" sFileName sMime to sRuta
+            End
+            Else If (hoDropTarget = oNegroGrp) Begin
+                Get RutaDestino "negro" sFileName sMime to sRuta
+            End
+            Function_Return sRuta
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Send ValidarSubida sFileName sLocalPath
+        End_Procedure
+    End_Object
+
+
+    // Un archivo es candidato a PDF si la extension es .pdf y el tipo MIME es application/pdf
+    Function EsPdf String sFileName String sMime Returns Boolean
+        Boolean bExtension bMime
+
+        Move (Lowercase(Right(sFileName, 4)) = ".pdf") to bExtension
+        Move (sMime = "" or Lowercase(sMime) = "application/pdf") to bMime
+        Function_Return (bExtension and bMime)
+    End_Function
+
+    // Devuelve la ruta donde guardar el archivo, o "" si se rechaza
+    Function RutaDestino String sCarpeta String sFileName String sMime Returns String
+        Boolean bEsPdf
+        String sHome sNombre
+
+        Get EsPdf sFileName sMime to bEsPdf
+        If (not(bEsPdf)) Begin
+            Send ShowInfoBox ("'" + sFileName + "' no es un PDF y se ha rechazado.")
+            Function_Return ""
+        End
+
+        // Solo el nombre del archivo, sin separadores de ruta
+        Move sFileName to sNombre
+        Move (Replaces("\", sNombre, "_")) to sNombre
+        Move (Replaces("/", sNombre, "_")) to sNombre
+        Move (Replaces(":", sNombre, "_")) to sNombre
+
+        // Las carpetas 'blanco' y 'negro' estan en la raiz del proyecto
+        Get psHome of (phoWorkspace(ghoApplication)) to sHome
+        If (Right(sHome, 1) <> "\") Begin
+            Move (sHome + "\") to sHome
+        End
+        Function_Return (sHome + sCarpeta + "\" + sNombre)
+    End_Function
+
+    // Comprueba que el contenido es de verdad un PDF (empieza por %PDF-)
+    Function TieneCabeceraPdf String sRuta Returns Boolean
+        Integer iCanal
+        String sCabecera
+
+        Move (Seq_New_Channel()) to iCanal
+        Direct_Input channel iCanal ("binary:" + sRuta)
+        If (SeqEof) Begin
+            Send Seq_Release_Channel iCanal
+            Function_Return False
+        End
+        Read_Block channel iCanal sCabecera 5
+        Close_Input channel iCanal
+        Send Seq_Release_Channel iCanal
+        Function_Return (sCabecera = "%PDF-")
+    End_Function
+
+    // Se ejecuta cuando el archivo ya esta guardado: valida el contenido
+    Procedure ValidarSubida String sFileName String sLocalPath
+        Boolean bPdf
+        String sCarpeta
+
+        Get TieneCabeceraPdf sLocalPath to bPdf
+        If (not(bPdf)) Begin
+            EraseFile sLocalPath
+            Send ShowInfoBox ("'" + sFileName + "' no es un PDF válido y se ha eliminado.")
+            Procedure_Return
+        End
+
+        If (Pos("\negro\", Lowercase(sLocalPath)) > 0) Begin
+            Move "negro" to sCarpeta
+        End
+        Else Begin
+            Move "blanco" to sCarpeta
+        End
+        Send ShowInfoBox ("'" + sFileName + "' subido a la carpeta " + sCarpeta + ".")
+    End_Procedure
+
+End_Object
