@@ -1,4 +1,24 @@
-Use cWebResourceManager.pkg
+﻿Use cWebResourceManager.pkg
 
 Object oWebResourceManager is a cWebResourceManager
+
+    // Autoriza las carpetas 'blanco' y 'negro' (en la raiz del proyecto)
+    // para la subida de archivos. Las carpetas deben existir ya.
+    Procedure End_Construct_Object
+        String sBase sBlanco sNegro
+
+        Forward Send End_Construct_Object
+
+        Get psHome of (phoWorkspace(ghoApplication)) to sBase
+        If (Right(sBase, 1) <> "\") Begin
+            Move (sBase + "\") to sBase
+        End
+
+        Move (sBase + "blanco") to sBlanco
+        Move (sBase + "negro") to sNegro
+
+        Send RegisterUploadFolder sBlanco
+        Send RegisterUploadFolder sNegro
+    End_Procedure
+
 End_Object
